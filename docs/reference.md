@@ -383,6 +383,39 @@ separate Responses endpoint, `catalog=` to borrow a models.dev list, and
 `models=` to name the models to expose. Anything a preset does not know can
 be overridden the same way.
 
+### TLS handshake EOF when testing a provider
+
+A model list can load even when generation fails. Use
+`magpie provider test <provider-id> <model-id>` to check a generation call.
+An HTTP `404` on a generation endpoint is a reason to check the configured
+base URL and API type. If the error is `EOF` or a TLS handshake timeout
+and the connection closes before the server replies to the TLS ClientHello,
+the HTTP request has not reached the provider yet.
+
+Some provider endpoints or network devices cannot handle the default Go TLS
+ClientHello with the hybrid ML-KEM key share. For a temporary compatibility
+test, stop the running magpie process and launch it with
+`GODEBUG=tlsmlkem=0` in that process's environment:
+
+```sh
+GODEBUG=tlsmlkem=0 magpie
+```
+
+On Windows, run the following from PowerShell with `magpie` on PATH:
+
+```powershell
+cmd.exe /d /c "set GODEBUG=tlsmlkem=0&& magpie"
+```
+
+Run the same provider test again in a process launched with that setting,
+or send a small generation request through the restarted gateway. The
+setting disables hybrid post-quantum TLS key exchange for the magpie process.
+Certificate verification remains enabled. Remove the setting and restart
+magpie once the endpoint or network path accepts the default handshake.
+
+See [Go's TLS compatibility settings](https://go.dev/doc/godebug) and
+[issue #4077](https://github.com/yetone/magpie/issues/4077).
+
 A model whose vendor answers that it is deprecated or retired (OpenCode
 Zen's 410 "Model exo-free has been deprecated.") leaves that provider's
 models in `magpie models`, `/v1/models` and every agent's list, even while
