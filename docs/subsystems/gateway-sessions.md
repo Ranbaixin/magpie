@@ -247,6 +247,8 @@ record by its own model and keys its day and model rows by the alias, and
 [`alias.go`](../../internal/sessions/alias.go)) merge a native session's rows
 the same way, into new slices so the memo is never changed. The alias is read
 before any lock, and an unreadable settings.json keeps the last aliases read.
+Usage queries can reuse the buffer backing decoded model names. The alias
+mapper copies a name on a cache miss so later rows cannot change cached names.
 Found routing groups are also merged under their public `auto/<model>` id
 by this mapper: a native file or old usage row naming `group/auto-<slug>`
 and one naming `auto/<model>` form one model option. Vendor spellings of
